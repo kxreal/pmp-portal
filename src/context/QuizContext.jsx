@@ -45,7 +45,11 @@ const initialState = {
     isExamFinished: false,
     stats: loadStats(), // { questionId: { attempts: 0, correct: 0 } }
     currentQuestionTimer: 75,
-    isPaused: false
+    totalExamTimer: 240 * 60,
+    isPaused: false,
+    highlights: {}, // { contextId: [{start, end, color}] }
+    isHighlighterActive: false,
+    flags: {} // { questionId: boolean }
 };
 
 // Initialize state with loaded session if available
@@ -63,14 +67,17 @@ function quizReducer(state, action) {
                 questions: practiceQuestions,
             };
         case 'START_EXAM':
-            // Shuffle all questions
-            const shuffled = [...questionsData].sort(() => 0.5 - Math.random()).slice(0, 50);
+            // Shuffle all questions and filter valid ones
+            const validQuestions = questionsData.filter(q => q && q.text && q.options && q.options.length > 0 && q.correctAnswer);
+            const shuffled = [...validQuestions].sort(() => 0.5 - Math.random()).slice(0, 180);
             return {
                 ...initialState,
                 stats: state.stats, // Preserve stats
                 mode: 'EXAM',
                 questions: shuffled,
-                currentQuestionTimer: 75, // 75 seconds per question
+                currentQuestionTimer: 75, // Keep for Practice mode if needed, but for Exam we use total
+                totalExamTimer: 240 * 60, // 240 minutes in seconds
+                timeTaken: {}, // Reset time taken
             };
         case 'START_BANK':
             return {
@@ -122,13 +129,13 @@ function quizReducer(state, action) {
             return {
                 ...state,
                 currentQuestionIndex: Math.min(state.currentQuestionIndex + 1, state.questions.length - 1),
-                currentQuestionTimer: 75 // Reset timer
+                currentQuestionTimer: 75 // Reset per-question timer (only for Practice)
             };
         case 'PREV_QUESTION':
             return {
                 ...state,
                 currentQuestionIndex: Math.max(state.currentQuestionIndex - 1, 0),
-                currentQuestionTimer: 75 // Reset timer
+                currentQuestionTimer: 75 // Reset per-question timer
             };
         case 'FINISH_EXAM':
             // Calculate stats for history
@@ -171,21 +178,88 @@ function quizReducer(state, action) {
                 ...state,
                 isPaused: !state.isPaused
             };
+        case 'TOGGLE_HIGHLIGHTER':
+            return {
+                ...state,
+                isHighlighterActive: !state.isHighlighterActive
+            };
+        case 'ADD_HIGHLIGHT':
+            // payload: { contextId, start, end, color }
+            const { contextId, start, end, color } = action.payload;
+            const currentHighlights = state.highlights[contextId] || [];
+            // Basic overlap handling: could merge, but for now just appending.
+            // A more complex implementation would merge overlapping ranges.
+            // Let's just append and let rendering handle it (rendering might look weird if transparent).
+            // Better: merge if simpler, but appending is MVP.
+            return {
+                ...state,
+                highlights: {
+                    ...state.highlights,
+                    [contextId]: [...currentHighlights, { start, end, color: color || 'yellow' }]
+                }
+            };
+        case 'TOGGLE_FLAG':
+            const { questionId: flagQId } = action.payload;
+            return {
+                ...state,
+                flags: {
+                    ...state.flags,
+                    [flagQId]: !state.flags[flagQId]
+                }
+            };
         case 'UPDATE_TIMER':
             if (state.mode === 'EXAM' && !state.isPaused) {
+                // Total Exam Timer
+                const newTotalTimer = (state.totalExamTimer || 0) - 1;
+
+                // Also track time taken for current question for stats/history?
+                // We can still do that.
                 const currentQ = state.questions[state.currentQuestionIndex];
                 const qId = currentQ ? currentQ.id : null;
-
-                // Decrement countdown
-                // Allow it to go below zero to track extra time used
-                const newTimer = (state.currentQuestionTimer || 75) - 1;
-
-                // Increment time taken for this question
                 const newTimeTaken = { ...state.timeTaken };
                 if (qId) {
                     newTimeTaken[qId] = (newTimeTaken[qId] || 0) + 1;
                 }
 
+                // Auto-finish if timer hits 0?
+                // For now, let it go to negative or stop at 0? Usually stop.
+                // If newTotalTimer <= 0, maybe finish? Let's technically allow it to go negative or just stop?
+                // "count down" typically implies stop or auto-submit.
+                // Let's just track it.
+
+                return {
+                    ...state,
+                    totalExamTimer: newTotalTimer,
+                    timeTaken: newTimeTaken
+                };
+            } else if (state.mode === 'PRACTICE') {
+                // Practice mode usually doesn't have a timer, or uses the per-question one?
+                // The previous code had a per-question timer for Practice as well?
+                // Wait, previously START_EXAM set currentQuestionTimer: 75.
+                // START_PRACTICE didn't explicitly set it but reset logic used it.
+                // Let's keep existing logic for non-EXAM modes if needed, or just do nothing for Practice if no timer requested.
+                // Previous logic:
+                /*
+                const currentQ = state.questions[state.currentQuestionIndex];
+                const qId = currentQ ? currentQ.id : null;
+                const newTimer = (state.currentQuestionTimer || 75) - 1;
+                const newTimeTaken = { ...state.timeTaken };
+                if (qId) {
+                    newTimeTaken[qId] = (newTimeTaken[qId] || 0) + 1;
+                }
+                return { ...state, currentQuestionTimer: newTimer, timeTaken: newTimeTaken };
+                */
+                // Let's keep per-question timer for Practice for now as it was there?
+                // Or maybe the user only cares about Exam timer now.
+                // I will preserve the logic for Practice mode to be safe (per question 75s).
+
+                const currentQ = state.questions[state.currentQuestionIndex];
+                const qId = currentQ ? currentQ.id : null;
+                const newTimer = (state.currentQuestionTimer || 75) - 1;
+                const newTimeTaken = { ...state.timeTaken };
+                if (qId) {
+                    newTimeTaken[qId] = (newTimeTaken[qId] || 0) + 1;
+                }
                 return {
                     ...state,
                     currentQuestionTimer: newTimer,
@@ -224,7 +298,10 @@ export function QuizProvider({ children }) {
             totalTime: state.totalTime,
             isExamFinished: state.isExamFinished,
             currentQuestionTimer: state.currentQuestionTimer,
+            totalExamTimer: state.totalExamTimer,
             isPaused: state.isPaused,
+            highlights: state.highlights,
+            flags: state.flags,
             // Save question IDs only
             questionIds: state.questions.map(q => q.id)
         };

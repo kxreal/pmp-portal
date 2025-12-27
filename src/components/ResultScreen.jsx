@@ -54,9 +54,27 @@ export default function ResultScreen() {
           textAlign: 'left'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
-            <span style={{ fontWeight: '600', color: 'var(--primary)' }}>
-              Question ID: #{selectedQuestion.id}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <span style={{ fontWeight: '600', color: 'var(--primary)' }}>
+                Question ID: #{selectedQuestion.id}
+              </span>
+              <button
+                onClick={() => dispatch({ type: 'TOGGLE_FLAG', payload: { questionId: selectedQuestion.id } })}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: state.flags[selectedQuestion.id] ? 'var(--error)' : 'var(--text-secondary)',
+                  fontSize: '0.9rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.25rem'
+                }}
+                title="Toggle Flag"
+              >
+                {state.flags[selectedQuestion.id] ? '🚩' : '🏳️'}
+              </button>
+            </div>
             <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
               Time Used: {state.timeTaken[selectedQuestion.id] || 0}s
             </span>
@@ -116,7 +134,8 @@ export default function ResultScreen() {
             </button>
           </div>
         </div>
-      )}
+      )
+      }
 
       <div style={{ textAlign: 'left', marginBottom: '2rem' }}>
         <h3 style={{ marginBottom: '1rem' }}>Question Review</h3>
@@ -150,6 +169,8 @@ export default function ResultScreen() {
             }
             const timeUsed = state.timeTaken[q.id] || 0;
 
+            const isFlagged = state.flags && state.flags[q.id];
+
             // Hide time for unattempted questions
             const showTime = isAnswered;
 
@@ -171,10 +192,22 @@ export default function ResultScreen() {
                   transition: 'transform 0.1s',
                   fontSize: '0.9rem',
                   border: isSelected ? '3px solid var(--primary)' : 'none',
-                  transform: isSelected ? 'scale(1.1)' : 'scale(1)'
+                  transform: isSelected ? 'scale(1.1)' : 'scale(1)',
+                  position: 'relative' // For flag positioning
                 }}
                 title={`Question ${index + 1} (ID: ${q.id})`}
               >
+                {isFlagged && (
+                  <span style={{
+                    position: 'absolute',
+                    top: '-5px',
+                    right: '-5px',
+                    fontSize: '0.8rem',
+                    zIndex: 1
+                  }}>
+                    🚩
+                  </span>
+                )}
                 <span>{index + 1}</span>
                 {showTime && (
                   <span style={{ fontSize: '0.7rem', opacity: 0.8 }}>{timeUsed}s</span>
@@ -191,6 +224,6 @@ export default function ResultScreen() {
       >
         Back to Home
       </button>
-    </div>
+    </div >
   );
 }

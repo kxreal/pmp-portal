@@ -1,13 +1,15 @@
 import React from 'react';
 import { useQuiz } from '../context/QuizContext';
 
+import HighlightableText from './HighlightableText';
+
 export default function QuestionCard({ question }) {
     const { state, dispatch } = useQuiz();
     const selectedAnswer = state.answers[question.id];
     const isPractice = state.mode === 'PRACTICE';
     const showResult = isPractice && selectedAnswer; // Show result immediately in practice mode
-    const isMultiSelect = question.correctAnswer.length > 1;
-    const isAnswered = selectedAnswer !== undefined;
+    const isMultiSelect = question.correctAnswer && question.correctAnswer.length > 1;
+    const isFlagged = state.flags && state.flags[question.id];
 
     const handleOptionClick = (option) => {
         if (selectedAnswer && isPractice && !isMultiSelect) return; // Prevent changing answer in practice mode after selection (single select)
@@ -43,7 +45,7 @@ export default function QuestionCard({ question }) {
     const getOptionStyle = (option) => {
         const optionLetter = option.charAt(0);
         const isSelected = selectedAnswer ? selectedAnswer.includes(optionLetter) : false;
-        const isCorrect = question.correctAnswer.includes(optionLetter);
+        const isCorrect = question.correctAnswer && question.correctAnswer.includes(optionLetter);
 
         let style = {
             padding: '1rem',
@@ -89,11 +91,38 @@ export default function QuestionCard({ question }) {
                     }}>
                         Question {state.currentQuestionIndex + 1} of {state.questions.length}
                     </span>
-                    <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', fontWeight: '500' }}>
-                        ID: #{question.id}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                        <button
+                            onClick={() => dispatch({ type: 'TOGGLE_FLAG', payload: { questionId: question.id } })}
+                            style={{
+                                background: 'none',
+                                border: 'none',
+                                cursor: 'pointer',
+                                color: isFlagged ? 'var(--error)' : 'var(--text-secondary)',
+                                fontSize: '0.9rem',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.25rem',
+                                padding: '0.25rem 0.5rem',
+                                borderRadius: '0.5rem',
+                                backgroundColor: isFlagged ? 'rgba(239, 68, 68, 0.1)' : 'rgba(0,0,0,0.05)', // Explicit light gray BG for unflagged
+                                border: '1px solid transparent'
+                            }}
+                            title="Flag for review"
+                        >
+                            {isFlagged ? '🚩 Flagged' : '🏳️ Flag'}
+                        </button>
+                        <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', fontWeight: '500' }}>
+                            ID: #{question.id}
+                        </span>
+                    </div>
                 </div>
-                <h3 className="question-text">{question.text}</h3>
+                <h3 className="question-text">
+                    <HighlightableText
+                        text={question.text}
+                        contextId={`q-${question.id}-text`}
+                    />
+                </h3>
             </div>
 
             {showResult && (
@@ -132,7 +161,10 @@ export default function QuestionCard({ question }) {
                         <span style={{ fontWeight: '600', marginRight: '1rem', minWidth: '1.5rem' }}>
                             {option.charAt(0)}
                         </span>
-                        <span>{option.substring(3)}</span>
+                        <HighlightableText
+                            text={option.substring(3)}
+                            contextId={`q-${question.id}-opt-${index}`}
+                        />
                     </div>
                 ))}
             </div>

@@ -141,7 +141,25 @@ export default function QuestionBank() {
                             }}
                         >
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                                <span style={{ fontWeight: '600', color: 'var(--primary)' }}>Question {q.id}</span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    <span style={{ fontWeight: '600', color: 'var(--primary)' }}>Question {q.id}</span>
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            dispatch({ type: 'TOGGLE_FLAG', payload: { questionId: q.id } });
+                                        }}
+                                        style={{
+                                            background: 'none',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            opacity: state.flags[q.id] ? 1 : 0.3, // Dim if not flagged
+                                            fontSize: '1rem'
+                                        }}
+                                        title={state.flags[q.id] ? "Unflag" : "Flag"}
+                                    >
+                                        {state.flags[q.id] ? '🚩' : '🏳️'}
+                                    </button>
+                                </div>
                                 <div style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
                                     Attempts: {stat.attempts} | Correct: {stat.correct} ({accuracy}%)
                                 </div>

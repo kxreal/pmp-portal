@@ -64,6 +64,20 @@ export default function QuizScreen() {
                         <>
                             <button
                                 className="btn btn-outline"
+                                style={{
+                                    fontSize: '0.9rem',
+                                    padding: '0.5rem 1rem',
+                                    backgroundColor: state.isHighlighterActive ? 'var(--primary)' : 'transparent',
+                                    color: state.isHighlighterActive ? 'white' : 'var(--text-main)',
+                                    borderColor: state.isHighlighterActive ? 'var(--primary)' : 'var(--border)'
+                                }}
+                                onClick={() => dispatch({ type: 'TOGGLE_HIGHLIGHTER' })}
+                                title="Toggle Highlighter Mode"
+                            >
+                                {state.isHighlighterActive ? '🖊️ On' : '🖊️ Off'}
+                            </button>
+                            <button
+                                className="btn btn-outline"
                                 style={{ fontSize: '0.9rem', padding: '0.5rem 1rem' }}
                                 onClick={() => dispatch({ type: 'TOGGLE_PAUSE' })}
                             >
