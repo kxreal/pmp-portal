@@ -96,7 +96,6 @@ export default function QuestionCard({ question }) {
                             onClick={() => dispatch({ type: 'TOGGLE_FLAG', payload: { questionId: question.id } })}
                             style={{
                                 background: 'none',
-                                border: 'none',
                                 cursor: 'pointer',
                                 color: isFlagged ? 'var(--error)' : 'var(--text-secondary)',
                                 fontSize: '0.9rem',
